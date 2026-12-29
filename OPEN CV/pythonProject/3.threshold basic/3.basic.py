@@ -1,6 +1,6 @@
 import cv2
 import numpy as np
-image=cv2.imread("3.png")
+image=cv2.imread("000012.jpg")
 
 gray = cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)#对BGR三原色 各灰度值进行加权平均
 

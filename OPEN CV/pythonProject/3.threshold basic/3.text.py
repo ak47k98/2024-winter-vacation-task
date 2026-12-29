@@ -1,5 +1,5 @@
 import cv2
-gray=cv2.imread("3.png",cv2.IMREAD_GRAYSCALE)
+gray=cv2.imread("000012.jpg",cv2.IMREAD_GRAYSCALE)
 ret,binary = cv2.threshold(gray,200,255,cv2.THRESH_BINARY)
 
 #自适应阈值算法

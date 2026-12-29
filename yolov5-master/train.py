@@ -459,8 +459,25 @@ def train(hyp, opt, device, callbacks):
                     "date": datetime.now().isoformat(),
                 }
 
+
+
+
+
                 # Save last, best and delete
                 torch.save(ckpt, last)
+                if epoch%9 == 1 :
+                    torch.save(ckpt, w / f"epoch_{epoch + 1}.pt")
+                #torch.save(ckpt, w / f"epoch_{epoch + 1}.pt")
+
+
+
+
+
+
+
+
+
+
                 if best_fitness == fi:
                     torch.save(ckpt, best)
                 if opt.save_period > 0 and epoch % opt.save_period == 0:
@@ -513,20 +530,25 @@ def train(hyp, opt, device, callbacks):
 def parse_opt(known=False):
     """Parses command-line arguments for YOLOv5 training, validation, and testing."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("--weights", type=str, default=ROOT / "yolov5s.pt", help="initial weights path")
-    parser.add_argument("--cfg", type=str, default="", help="model.yaml path")
-    parser.add_argument("--data", type=str, default=ROOT / "data/coco128.yaml", help="dataset.yaml path")
+    parser.add_argument("--weights", type=str, default=ROOT / "yolov5x.pt", help="initial weights path")
+    #parser.add_argument("--weights", type=str, default=ROOT / "weights/best_H.pt", help="initial weights path")
+    parser.add_argument("--cfg", type=str, default="yolov5x.yaml", help="model.yaml path")
+    #parser.add_argument("--data", type=str, default=ROOT / "data/coco128.yaml", help="dataset.yaml path")
+    parser.add_argument("--data", type=str, default="data/r_person.yaml" , help="dataset.yaml path")
     parser.add_argument("--hyp", type=str, default=ROOT / "data/hyps/hyp.scratch-low.yaml", help="hyperparameters path")
-    parser.add_argument("--epochs", type=int, default=100, help="total training epochs")
-    parser.add_argument("--batch-size", type=int, default=16, help="total batch size for all GPUs, -1 for autobatch")
+    parser.add_argument("--epochs", type=int, default=260, help="total training epochs")
+    parser.add_argument("--batch-size", type=int, default=-1, help="total batch size for all GPUs, -1 for autobatch")
     parser.add_argument("--imgsz", "--img", "--img-size", type=int, default=640, help="train, val image size (pixels)")
     parser.add_argument("--rect", action="store_true", help="rectangular training")
-    parser.add_argument("--resume", nargs="?", const=True, default=False, help="resume most recent training")
+    parser.add_argument("--resume", nargs="?", const=True, default=True, help="resume most recent training")
     parser.add_argument("--nosave", action="store_true", help="only save final checkpoint")
+    #parser.add_argument("--save_period", type=int,default=1 )
     parser.add_argument("--noval", action="store_true", help="only validate final epoch")
+    #parser.add_argument("--save_period", type=int, default=0, help="Save checkpoint every N epochs, 0 means only save final checkpoint")
     parser.add_argument("--noautoanchor", action="store_true", help="disable AutoAnchor")
     parser.add_argument("--noplots", action="store_true", help="save no plot files")
     parser.add_argument("--evolve", type=int, nargs="?", const=300, help="evolve hyperparameters for x generations")
+    #超参数，默认是300from coco
     parser.add_argument(
         "--evolve_population", type=str, default=ROOT / "data/hyps", help="location for loading population"
     )
@@ -534,19 +556,20 @@ def parse_opt(known=False):
     parser.add_argument("--bucket", type=str, default="", help="gsutil bucket")
     parser.add_argument("--cache", type=str, nargs="?", const="ram", help="image --cache ram/disk")
     parser.add_argument("--image-weights", action="store_true", help="use weighted image selection for training")
-    parser.add_argument("--device", default="", help="cuda device, i.e. 0 or 0,1,2,3 or cpu")
+    parser.add_argument("--device", default="cuda:0", help="cuda device, i.e. 0 or 0,1,2,3 or cpu")
     parser.add_argument("--multi-scale", action="store_true", help="vary img-size +/- 50%%")
     parser.add_argument("--single-cls", action="store_true", help="train multi-class data as single-class")
     parser.add_argument("--optimizer", type=str, choices=["SGD", "Adam", "AdamW"], default="SGD", help="optimizer")
     parser.add_argument("--sync-bn", action="store_true", help="use SyncBatchNorm, only available in DDP mode")
     parser.add_argument("--workers", type=int, default=8, help="max dataloader workers (per RANK in DDP mode)")
     parser.add_argument("--project", default=ROOT / "runs/train", help="save to project/name")
-    parser.add_argument("--name", default="exp", help="save to project/name")
+    #parser.add_argument("--name", default="exp", help="save to project/name")
+    parser.add_argument("--name", default="r_person_yolov5X", help="save to project/name")
     parser.add_argument("--exist-ok", action="store_true", help="existing project/name ok, do not increment")
     parser.add_argument("--quad", action="store_true", help="quad dataloader")
     parser.add_argument("--cos-lr", action="store_true", help="cosine LR scheduler")
     parser.add_argument("--label-smoothing", type=float, default=0.0, help="Label smoothing epsilon")
-    parser.add_argument("--patience", type=int, default=100, help="EarlyStopping patience (epochs without improvement)")
+    parser.add_argument("--patience", type=int, default=200, help="EarlyStopping patience (epochs without improvement)")
     parser.add_argument("--freeze", nargs="+", type=int, default=[0], help="Freeze layers: backbone=10, first3=0 1 2")
     parser.add_argument("--save-period", type=int, default=-1, help="Save checkpoint every x epochs (disabled if < 1)")
     parser.add_argument("--seed", type=int, default=0, help="Global training seed")
@@ -567,26 +590,39 @@ def parse_opt(known=False):
 
 def main(opt, callbacks=Callbacks()):
     """Runs training or hyperparameter evolution with specified options and optional callbacks."""
-    if RANK in {-1, 0}:
-        print_args(vars(opt))
-        check_git_status()
-        check_requirements(ROOT / "requirements.txt")
+    if RANK in {-1, 0}:   #如果 RANK 值是 -1 或 0，则执行以下操作
+        print_args(vars(opt))  #打印 opt 的参数
+        check_git_status()     #检查 Git 状态。
+        check_requirements(ROOT / "requirements.txt")   #检查是否满足 requirements.txt 中的依赖。
 
     # Resume (from specified or most recent last.pt)
+    # 恢复训练：如果 opt.resume 为真且 check_comet_resume(opt) 和 opt.evolve 均为假，则尝试从指定的或最近的 last.pt 文件恢复训练
     if opt.resume and not check_comet_resume(opt) and not opt.evolve:
+        #opt.resume：表示是否需要从之前的训练中恢复
+        # check_comet_resume(opt)：检查是否需要从 Comet.ml 恢复。
+        # opt.evolve：表示是否在进行超参数优化。
         last = Path(check_file(opt.resume) if isinstance(opt.resume, str) else get_latest_run())
+        # 如果 opt.resume 是一个字符串（表示文件路径），则使用 check_file(opt.resume) 确认文件存在。
+        # 如果 opt.resume 不是字符串，则调用 get_latest_run() 获取最近的训练运行
+        #最终将文件路径转换为 Path 对象，并赋值给 last 变量
         opt_yaml = last.parent.parent / "opt.yaml"  # train options yaml
+        #通过 last 的父目录的父目录，构建 opt.yaml 文件的路径。这是存储训练选项的 YAML 文件。
         opt_data = opt.data  # original dataset
-        if opt_yaml.is_file():
-            with open(opt_yaml, errors="ignore") as f:
+        #将 opt.data 的值保存到 opt_data 变量中，以便后续使用。
+        if opt_yaml.is_file():              #检查 opt_yaml 文件是否存在。
+            with open(opt_yaml, errors="ignore") as f:  #如果存在，则打开并读取 YAML 文件内容，并解析为字典 d。
                 d = yaml.safe_load(f)
-        else:
+        else:       #如果不存在，则从 last 文件中加载训练选项，使用 torch.load 加载并映射到 CPU 上。
             d = torch.load(last, map_location="cpu")["opt"]
         opt = argparse.Namespace(**d)  # replace
+        #使用加载的字典 d 替换 opt 对象，将其转换为 argparse.Namespace 对象。这意味着 opt 的所有属性都会被更新为从文件中加载的值。
         opt.cfg, opt.weights, opt.resume = "", str(last), True  # reinstate
+        #将 opt.cfg 设置为空字符串。将 opt.weights 设置为 last 文件的路径字符串。将 opt.resume 设置为 True。
         if is_url(opt_data):
             opt.data = check_file(opt_data)  # avoid HUB resume auth timeout
+            # 如果 opt.data 是 URL，检查文件以避免认证超时
     else:
+        #检查和设置参数：如果不需要恢复训练，则检查和设置相关参数
         opt.data, opt.cfg, opt.hyp, opt.weights, opt.project = (
             check_file(opt.data),
             check_yaml(opt.cfg),
@@ -594,47 +630,80 @@ def main(opt, callbacks=Callbacks()):
             str(opt.weights),
             str(opt.project),
         )  # checks
+        # 确保 opt.data, opt.cfg, opt.hyp, opt.weights, opt.project 的值有效
         assert len(opt.cfg) or len(opt.weights), "either --cfg or --weights must be specified"
+        #确保 --cfg 或 --weights 必须指定其一。
         if opt.evolve:
+            #如果 opt.evolve 为真，并且项目路径是默认值，则重命名项目路径
             if opt.project == str(ROOT / "runs/train"):  # if default project name, rename to runs/evolve
                 opt.project = str(ROOT / "runs/evolve")
             opt.exist_ok, opt.resume = opt.resume, False  # pass resume to exist_ok and disable resume
+            # 更新 opt.exist_ok 和 opt.resume 的值。
         if opt.name == "cfg":
             opt.name = Path(opt.cfg).stem  # use model.yaml as name
+            #如果 opt.name 是 "cfg"，则使用配置文件的名称
         opt.save_dir = str(increment_path(Path(opt.project) / opt.name, exist_ok=opt.exist_ok))
+        #设置 opt.save_dir 路径
 
     # DDP mode
     device = select_device(opt.device, batch_size=opt.batch_size)
+    # 选择设备
     if LOCAL_RANK != -1:
+        #如果 LOCAL_RANK 不等于 -1，则检查各种条件以确保与 YOLOv5 多 GPU DDP 训练的兼容性。
+        # LOCAL_RANK 通常是用来标识当前进程在多 GPU 环境中的编号。如果 LOCAL_RANK 等于 -1，说明当前环境不是多 GPU 的分布式训练环境，那么以下的兼容性检查就会被跳过
         msg = "is not compatible with YOLOv5 Multi-GPU DDP training"
+        #设置一个错误信息，用于后续的断言错误信息提示。
         assert not opt.image_weights, f"--image-weights {msg}"
+        #检查是否禁用了 --image-weights 参数。在 YOLOv5 的多 GPU DDP 训练中，这个参数是不兼容的，因此如果用户尝试使用这个参数，会触发断言错误并显示相应的错误信息。
         assert not opt.evolve, f"--evolve {msg}"
+        #检查是否禁用了 --evolve 参数。同样地，这个参数在多 GPU DDP 训练中也是不兼容的。
         assert opt.batch_size != -1, f"AutoBatch with --batch-size -1 {msg}, please pass a valid --batch-size"
+        #确保 --batch-size 参数不为 -1。在自动批处理模式下 (AutoBatch)，--batch-size 参数必须是一个有效的值，不能为 -1
         assert opt.batch_size % WORLD_SIZE == 0, f"--batch-size {opt.batch_size} must be multiple of WORLD_SIZE"
+        #确保 --batch-size 参数是 WORLD_SIZE 的倍数。在分布式训练中，批量大小通常要被节点数 (WORLD_SIZE) 整除，以确保数据在所有 GPU 上的均匀分布。
         assert torch.cuda.device_count() > LOCAL_RANK, "insufficient CUDA devices for DDP command"
+        #确保 CUDA 设备数量大于 LOCAL_RANK。即当前系统中的 CUDA 设备数量要大于当前进程的 LOCAL_RANK，以确保每个进程都有可用的 GPU 设备进行计算。
         torch.cuda.set_device(LOCAL_RANK)
+        #设置当前进程使用的 CUDA 设备为 LOCAL_RANK 指定的设备。
         device = torch.device("cuda", LOCAL_RANK)
+        #创建一个 torch.device 对象，指定当前设备为 CUDA，并指定设备的编号为 LOCAL_RANK。
         dist.init_process_group(
             backend="nccl" if dist.is_nccl_available() else "gloo", timeout=timedelta(seconds=10800)
         )
-
+        #使用 torch.distributed 包初始化进程组。根据是否支持 NCCL，选择相应的通信后端 (backend)，一般在多 GPU 环境中使用 NCCL 后端进行高效的 GPU 通信。
+    #设置 CUDA 设备并初始化进程组。
     # Train
     if not opt.evolve:
         train(opt.hyp, opt, device, callbacks)
+        #这里检查是否禁用了 --evolve 参数。如果禁用了，则执行普通的训练流程，传递超参数 opt.hyp 给 train() 函数，然后开始训练。
 
     # Evolve hyperparameters (optional)
     else:
         # Hyperparameter evolution metadata (including this hyperparameter True-False, lower_limit, upper_limit)
         meta = {
+        #定义了一个字典 meta，包含了每个超参数的元数据信息：
+            #每个超参数都有一个元组，包括三个元素：
+            #第一个元素是一个布尔值，指示该超参数是否会被进化优化。
+            #第二个元素是该超参数的下限。
+            #第三个元素是该超参数的上限。
             "lr0": (False, 1e-5, 1e-1),  # initial learning rate (SGD=1E-2, Adam=1E-3)
+            #初始学习率（即SGD=1E-2，Adam=1E-3）。调整此值对于优化过程至关重要，因为它会影响模型权重的更新速度
             "lrf": (False, 0.01, 1.0),  # final OneCycleLR learning rate (lr0 * lrf)
+            #最终学习率是初始率的分数 = （lr0 * lrf），与调度器结合使用以随时间调整学习率。
             "momentum": (False, 0.6, 0.98),  # SGD momentum/Adam beta1
+            #SGD 的动量因子或 Adam 优化器的 beta1，影响当前更新中过去梯度的合并。
             "weight_decay": (False, 0.0, 0.001),  # optimizer weight decay
+            #L2 正则化项，惩罚大权重以防止过拟合。
             "warmup_epochs": (False, 0.0, 5.0),  # warmup epochs (fractions ok)
+            #学习率预热的纪元数，将学习率从低值逐步提高到初始学习率，尽早稳定训练。
             "warmup_momentum": (False, 0.0, 0.95),  # warmup initial momentum
+            #热身阶段的初始动量，在热身期间逐渐调整到设定的动量。
             "warmup_bias_lr": (False, 0.0, 0.2),  # warmup initial bias lr
+            #预热阶段偏差参数的学习率，有助于稳定初始时期的模型训练。
             "box": (False, 0.02, 0.2),  # box loss gain
+            #损失函数中框损失分量的权重，影响准确预测边界框坐标的重视程度。
             "cls": (False, 0.2, 4.0),  # cls loss gain
+            #总损失函数中分类损失的权重，影响正确类别预测相对于其他分量的重要性。
             "cls_pw": (False, 0.5, 2.0),  # cls BCELoss positive_weight
             "obj": (False, 0.2, 4.0),  # obj loss gain (scale with pixels)
             "obj_pw": (False, 0.5, 2.0),  # obj BCELoss positive_weight
@@ -643,18 +712,31 @@ def main(opt, callbacks=Callbacks()):
             "anchors": (False, 2.0, 10.0),  # anchors per output grid (0 to ignore)
             "fl_gamma": (False, 0.0, 2.0),  # focal loss gamma (efficientDet default gamma=1.5)
             "hsv_h": (True, 0.0, 0.1),  # image HSV-Hue augmentation (fraction)
+            #通过色轮的一小部分调整图像的色调，从而引入颜色可变性。帮助模型在不同的照明条件下泛化。
             "hsv_s": (True, 0.0, 0.9),  # image HSV-Saturation augmentation (fraction)
+            #将图像的饱和度改变一小部分，从而影响颜色的强度。可用于模拟不同的环境条件。
             "hsv_v": (True, 0.0, 0.9),  # image HSV-Value augmentation (fraction)
+            #将图像的值（亮度）修改一小部分，帮助模型在各种照明条件下表现良好。
             "degrees": (True, 0.0, 45.0),  # image rotation (+/- deg)
+            #在指定的度数范围内随机旋转图像，提高模型识别不同方向物体的能力。
             "translate": (True, 0.0, 0.9),  # image translation (+/- fraction)
+            #将图像水平和垂直平移为图像大小的一小部分，有助于学习检测部分可见的物体
             "scale": (True, 0.0, 0.9),  # image scale (+/- gain)
+            #按增益因子缩放图像，模拟与相机不同距离的物体。
             "shear": (True, 0.0, 10.0),  # image shear (+/- deg)
+            #按指定程度剪切图像，模仿从不同角度观看对象的效果。
             "perspective": (True, 0.0, 0.001),  # image perspective (+/- fraction), range 0-0.001
+            #将随机透视变换应用于图像，增强模型理解 3D 空间中对象的能力。
             "flipud": (True, 0.0, 1.0),  # image flip up-down (probability)
+            #以指定的概率将图像倒置，在不影响对象特征的情况下增加数据可变性。
             "fliplr": (True, 0.0, 1.0),  # image flip left-right (probability)
+            #以指定的概率从左向右翻转图像，这对于学习对称对象和增加数据集多样性非常有用。
             "mosaic": (True, 0.0, 1.0),  # image mixup (probability)
+            #将四个训练图像合二为一，模拟不同的场景构图和对象交互。对于复杂的场景理解非常有效。
             "mixup": (True, 0.0, 1.0),  # image mixup (probability)
+            #混合两个图像及其标签，创建合成图像。通过引入标签噪声和视觉变异性来增强模型的泛化能力
             "copy_paste": (True, 0.0, 1.0),
+            #从一个图像复制对象并将其粘贴到另一个图像上，这对于增加对象实例和学习对象遮挡非常有用。
         }  # segment copy-paste (probability)
 
         # GA configs

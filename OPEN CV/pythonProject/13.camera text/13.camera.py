@@ -1,9 +1,10 @@
+import os
 import cv2
 
 
 #cap = cv2.VideoCapture(0)
 
-video="http://admin:admin@192.168.202.62:4747/video"      #更改ip
+video = os.environ["WINTER_CAMERA_URL"]
 
 cap =cv2.VideoCapture(video)
 

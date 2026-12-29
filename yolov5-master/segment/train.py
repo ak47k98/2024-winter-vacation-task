@@ -137,7 +137,7 @@ def train(hyp, opt, device, callbacks):
     # Directories
     w = save_dir / "weights"  # weights dir
     (w.parent if evolve else w).mkdir(parents=True, exist_ok=True)  # make dir
-    last, best = w / "last.pt", w / "best.pt"
+    last, best = w / "last.pt", w / "best_43.pt"
 
     # Hyperparameters
     if isinstance(hyp, str):

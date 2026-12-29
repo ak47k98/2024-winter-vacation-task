@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 # 读取图像
-img = cv2.imread('/home/ak47k98/populay/2024-winter-vacation-task/OPEN CV/photo/6-1.jpg')
+img = cv2.imread('../../photo/6-1.jpg')
 
 # 获取图像原始大小
 height, width, _ = img.shape

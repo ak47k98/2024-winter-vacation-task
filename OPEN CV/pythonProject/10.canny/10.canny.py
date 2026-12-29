@@ -20,11 +20,12 @@ import numpy as np
 
 
 # 读取一张图片
-image = cv2.imread("9.png")
+image = cv2.imread("000012.jpg")
 
 
 # 使用Canny函数进行边缘检测
 edges = cv2.Canny(image, 100, 200)
+#edges = cv2.Canny(image, 100, 400)
 
 laplacian = cv2.Laplacian(image,cv2.CV_64F)    #拉普拉斯算子  表示图像的二阶导数
 

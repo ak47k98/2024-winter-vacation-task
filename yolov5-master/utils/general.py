@@ -1116,7 +1116,7 @@ def non_max_suppression(
     return output
 
 
-def strip_optimizer(f="best.pt", s=""):
+def strip_optimizer(f="best_43.pt", s=""):
     """
     Strips optimizer and optionally saves checkpoint to finalize training; arguments are file path 'f' and save path
     's'.

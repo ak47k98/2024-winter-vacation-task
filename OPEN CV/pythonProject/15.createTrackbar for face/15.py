@@ -72,7 +72,8 @@ def nothing(x):
     pass
 
 # 读取图像
-img = cv2.imread("14-1.jpg")
+img = cv2.imread("000012.jpg")
+img = cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)#对BGR三原色 各灰度值进行加权平均   灰度图
 
 # 创建窗口
 cv2.namedWindow("Blur Parameters")
